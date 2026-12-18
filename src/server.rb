@@ -14,6 +14,31 @@ require "syntax_tree"
   end
 end
 
+# Syntax Tree prints a conditional or a loop that is the operand of a unary
+# operator (!, ~, -, +) in its inline form without parentheses. Those operators
+# bind tighter than the ternary and the modifier forms, so the operator ends up
+# being applied to the predicate or to the statement instead of to the whole
+# expression, which changes what the program evaluates:
+#
+#     !if a then b else c end  ->  !a ? b : c
+#     !if a then b end         ->  !b if a
+#
+# Adding Unary to the list of parents that force parentheses keeps the
+# expression as the operand. The multiline forms of conditionals and loops are
+# left alone, since they already apply the operator to the whole expression.
+#
+# This can be removed once Syntax Tree handles unary parents itself. It is
+# skipped on versions that don't have this list so that they keep working.
+if defined?(SyntaxTree::Parentheses::NODES) &&
+     !SyntaxTree::Parentheses::NODES.include?(SyntaxTree::Unary)
+  nodes = SyntaxTree::Parentheses::NODES
+  SyntaxTree::Parentheses.send(:remove_const, :NODES)
+  SyntaxTree::Parentheses.const_set(
+    :NODES,
+    (nodes + [SyntaxTree::Unary]).freeze
+  )
+end
+
 # First, require all of the plugins that the user specified.
 ARGV.shift[/^--plugins=(.*)$/, 1]
   .split(",")

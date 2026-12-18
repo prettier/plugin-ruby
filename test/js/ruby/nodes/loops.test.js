@@ -21,6 +21,18 @@ describe.each(["while", "until"])("%s", (keyword) => {
       return expect(`1 ${keyword} a`).toMatchFormat();
     });
 
+    // A unary operator binds tighter than the modifier, so without parens it
+    // would negate the statement instead of the loop.
+    test("wraps inline version within a unary", () => {
+      const content = ruby(`
+        !${keyword} a
+          1
+        end
+      `);
+
+      return expect(content).toChangeFormat(`!(1 ${keyword} a)`);
+    });
+
     test("breaks on large predicates", () => {
       return expect(`${keyword} ${long}\n  1\nend`).toMatchFormat();
     });

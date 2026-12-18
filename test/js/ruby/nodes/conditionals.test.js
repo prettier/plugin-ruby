@@ -229,6 +229,28 @@ describe("conditionals", () => {
 
         return expect(content).toChangeFormat("(bar if foo) || baz");
       });
+
+      // A unary operator binds tighter than the modifier, so without parens it
+      // would negate the statement instead of the conditional.
+      test("wraps inline version within a unary", () => {
+        const content = ruby(`
+          !${keyword} foo
+            bar
+          end
+        `);
+
+        return expect(content).toChangeFormat(`!(bar ${keyword} foo)`);
+      });
+
+      test("wraps inline version within a unary when breaking", () => {
+        const content = ruby(`
+          !${keyword} foo
+            ${long}
+          end
+        `);
+
+        return expect(content).toMatchFormat();
+      });
     });
   });
 
@@ -307,6 +329,62 @@ describe("conditionals", () => {
       `);
 
       return expect(content).toChangeFormat("(a ? 1 : 2) + 1");
+    });
+
+    // A unary operator binds tighter than the ternary operator, so without
+    // parens it would negate the predicate instead of the conditional.
+    describe.each(["!", "~", "-", "+"])("unary %s operator", (operator) => {
+      test("adds parens if it is the operand", () => {
+        const content = ruby(`
+          ${operator}if a
+            1
+          else
+            2
+          end
+        `);
+
+        return expect(content).toChangeFormat(`${operator}(a ? 1 : 2)`);
+      });
+
+      test("adds parens if it is the operand of an unless", () => {
+        const content = ruby(`
+          ${operator}unless a
+            1
+          else
+            2
+          end
+        `);
+
+        return expect(content).toChangeFormat(`${operator}(a ? 2 : 1)`);
+      });
+
+      test("adds parens if it is the operand within a binary", () => {
+        const content = ruby(`
+          ${operator}if a
+            1
+          else
+            2
+          end + 1
+        `);
+
+        return expect(content).toChangeFormat(`${operator}(a ? 1 : 2) + 1`);
+      });
+
+      test("does not add parens if it breaks", () => {
+        const content = ruby(`
+          ${operator}if a
+            ${long}
+          else
+            2
+          end
+        `);
+
+        return expect(content).toMatchFormat();
+      });
+
+      test("keeps parens that are already there", () => {
+        return expect(`${operator}(a ? 1 : 2)`).toMatchFormat();
+      });
     });
 
     test("adds parens if within a command", () => {

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ## [Unreleased]
 
+### Changed
+
+- Fix conditionals and loops that are the operand of a unary operator (`!`, `~`, `-`, `+`) being printed inline without parentheses, which changed what the program evaluates.
+
 ## [4.0.4] - 2023-12-12
 
 ### Changed
